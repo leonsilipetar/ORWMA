@@ -1,84 +1,55 @@
-package com.example.orwma_lv_silipetar
-
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusModifier
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-
-@Preview(showBackground = true)
 @Composable
 fun TaskListScreen(
+    onTaskClick: (Task) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        Text(
-            text = "My Tasks",
-            modifier = Modifier
-                .padding(all = 10.dp)
-                .padding(top = 20.dp)
-        )
-        TaskSummaryHeader(
-            title = "Today",
-            remaining = 2,
-            progress = 0.2f
-        )
-        TaskItem(
-            isDone = false,
-            title = "Zadatak 1",
-            dueDay = "Tomorrow"
-        )
-        TaskItem(
-            isDone = true,
-            title = "Zadatak 2",
-            dueDay = "Today"
-        )
-        TaskItem(
-            isDone = false,
-            title = "Zadatak 3",
-            dueDay = "Friday"
-        )
-    }
-}
+    var query by remember { mutableStateOf("") }
+    val tasks = remember { allTasks.toMutableStateList() }
 
-@Composable
-fun TaskItem(
-    modifier: Modifier = Modifier,
-    task: Task,
-    onCheckedChange: (Boolean) -> Unit = {}
-) {
-    Card(
+    val visibleTasks = tasks.filter { it.title.contains(query, ignoreCase = true) }
+
+    val doneCount = tasks.count { it.isDone.value }
+    val remaining = tasks.size - doneCount
+    val progress = if (tasks.isEmpty()) 0f else doneCount.toFloat() / tasks.size
+
+    Column(
         modifier = modifier
-            .padding(top = 10.dp)
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .padding(all = 10.dp)
-        ) {
-            Checkbox(
-                modifier = Modifier,
-                checked = task.isDone,
-                onCheckedChange = onCheckedChange
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painter = painterResource(R.drawable.tasklist),
+                contentDescription = null,
+                modifier = Modifier.size(40.dp)
             )
-            Column() {
-                Text(
-                    text = task.title,
-                    textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None,
-                    modifier = Modifier
-                )
-                Text(
-                    text = "Due: $task.dueDay",
-                    modifier = Modifier
-                        .padding(top = 3.dp)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "My Tasks",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        TaskSummaryHeader(title = "Today", remaining = remaining, progress = progress)
+
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text("Search tasks") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(visibleTasks, key = { it.id }) { task ->
+                TaskItem(
+                    task = task,
+                    onClick = { onTaskClick(task) }
                 )
             }
         }
@@ -86,36 +57,39 @@ fun TaskItem(
 }
 
 @Composable
-fun TaskSummaryHeader(
-    title: String,
-    remaining: Int,
-    progress: Float,
+fun TaskItem(
+    task: Task,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDone = task.isDone.value
+
     Card(
-        modifier = Modifier
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = colorResource(R.color.task_background)
+        )
     ) {
-        Column(
-            modifier = modifier
-                .padding(all = 10.dp)
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = title,
-                modifier = Modifier
-                    .padding(all = 5.dp)
+            Checkbox(
+                checked = isDone,
+                onCheckedChange = { task.isDone.value = it }
             )
-            Text(
-                text = "Remaining tasks: $remaining",
-                modifier = Modifier
-                    .padding(all = 5.dp)
-            )
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(all = 5.dp)
-            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = task.title,
+                    textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
+                )
+                Text(
+                    text = "Due: ${task.dueDate}",
+                    textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
+                )
+            }
         }
     }
-
 }
